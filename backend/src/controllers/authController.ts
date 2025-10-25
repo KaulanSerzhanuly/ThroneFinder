@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import * as jwt from 'jsonwebtoken';
 import { body, validationResult } from 'express-validator';
 import prisma from '../config/database.js';
 import { config } from '../config/env.js';
@@ -55,9 +55,11 @@ export class AuthController {
       });
 
       // Generate JWT
-      const token = jwt.sign({ userId: user.id }, config.jwtSecret, {
-        expiresIn: config.jwtExpiresIn,
-      });
+      const token = jwt.sign(
+        { userId: user.id },
+        config.jwtSecret,
+        { expiresIn: config.jwtExpiresIn } as jwt.SignOptions
+      );
 
       res.status(201).json({
         message: 'User registered successfully',
@@ -107,9 +109,11 @@ export class AuthController {
       }
 
       // Generate JWT
-      const token = jwt.sign({ userId: user.id }, config.jwtSecret, {
-        expiresIn: config.jwtExpiresIn,
-      });
+      const token = jwt.sign(
+        { userId: user.id },
+        config.jwtSecret,
+        { expiresIn: config.jwtExpiresIn } as jwt.SignOptions
+      );
 
       res.json({
         message: 'Login successful',
