@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(uuid())
+  email         String        @unique
+  password      String
+  phoneNumber   String?
+  name          String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  appointments  Appointment[]
+  notifications Notification[]
+  reviews       Review[]
+
+  @@map("users")
+}
+
+model Bathroom {
+  id               String        @id @default(uuid())
+  name             String
+  address          String
+  lat              Float
+  lng              Float
+  type             BathroomType
+  cleanliness      Int           @default(3)
+  accessibility    Boolean       @default(false)
+  babyChanging     Boolean       @default(false)
+  requiresPurchase Boolean       @default(false)
+  notes            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  appointments     Appointment[]
+  reviews          Review[]
+
+  @@index([lat, lng])
+  @@map("bathrooms")
+}
+
+enum BathroomType {
+  public
+  restaurant
+  gas_station
+  mall
+  park
+  cafe
+}
+
+model Appointment {
+  id            String              @id @default(uuid())
+  userId        String
+  bathroomId    String
+  scheduledTime DateTime
+  duration      Int                 @default(15)
+  status        AppointmentStatus   @default(upcoming)
+  phoneNumber   String?
+  notifyBefore  Int?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bathroom      Bathroom            @relation(fields: [bathroomId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@index([userId])
+  @@index([bathroomId])
+  @@index([scheduledTime])
+  @@map("appointments")
+}
+
+enum AppointmentStatus {
+  upcoming
+  active
+  late
+  completed
+  missed
+}
+
+model Notification {
+  id            String           @id @default(uuid())
+  appointmentId String
+  userId        String
+  phoneNumber   String
+  message       String
+  type          NotificationType
+  status        String           @default("pending")
+  sentAt        DateTime?
+  read          Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  appointment   Appointment      @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+  @@index([userId])
+  @@index([status])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  reminder
+  starting
+  late
+  ending
+  finished
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  bathroomId String
+  userId     String
+  userName   String
+  rating     Int
+  comment    String
+  helpful    Int      @default(0)
+  createdAt  DateTime @default(now())
+  bathroom   Bathroom @relation(fields: [bathroomId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([bathroomId])
+  @@index([userId])
+  @@map("reviews")
+}
